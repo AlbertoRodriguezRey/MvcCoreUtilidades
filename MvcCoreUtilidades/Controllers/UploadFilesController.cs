@@ -4,11 +4,11 @@ namespace MvcCoreUtilidades.Controllers
 {
     public class UploadFilesController : Controller
     {
-        private IWebHostEnvironment hostEnvironment;
+        private HelperPathProvider helperPathProvider;
 
-        public UploadFilesController(IWebHostEnvironment hostEnvironment)
+        public UploadFilesController(HelperPathProvider helperPathProvider)
         {
-            this.hostEnvironment = hostEnvironment;
+            this.helperPathProvider = helperPathProvider;
         }
 
         public IActionResult SubirFile()
@@ -20,23 +20,20 @@ namespace MvcCoreUtilidades.Controllers
         public async Task<IActionResult> SubirFile(IFormFile fichero)
         {
             //VAMOS A SUBIR EL FICHERO A LOS ELEMENTOS TEMPORALES DEL EQUIPO
-            string rootFolder = hostEnvironment.WebRootPath;
             string fileName = fichero.FileName;
-            //CUANDO PENSAMOS EN FICHERO Y SUS RUTAS
-            //ESTAMOS PENSANDO EN ALGO PARECIDO A ESTO:
-            // C:\misficheros\carpeta\1.txt
-            //NET CORE NO ES WINDOWS Y ESTA RUTA ES DE WINDOWS.
-            //LAS RUTAS DE LINUX PUEDEN SER DIFERENTE Y MACOS TAMBIEN
-            //DEBEMOS CREAR RUTAS CON HERRAMIENTAS DE .NET CORE QUE NOS PERMITAN CREAR RUTAS INDEPENDIENTES DEL SISTEMA OPERATIVO
-            string filePath = Path.Combine(rootFolder, "uploads", fileName);
-            //PARA SUBIR FICHEROS UTILIZAMOS Stream
-            using (Stream stream = new FileStream(filePath, FileMode.Create))
+            string path = this.helperPathProvider.MapPath(fileName, Folders.Images);
+
+            using (Stream stream = new FileStream(path, FileMode.Create))
             {
                 await fichero.CopyToAsync(stream);
             }
-            ViewData["FILENAME"] = fileName;
-            ViewData["MENSAJE"] = "Fichero subido a: " + filePath;
-                return View();
+
+            //GENERAR LA URL PARA MOSTRAR LA IMAGEN EN LA VISTA
+            string urlImagen = this.helperPathProvider.MapUrlPath(fileName, Folders.Images);
+            
+            ViewData["PATH"] = urlImagen;
+            ViewData["MENSAJE"] = "Fichero subido a: " + path;
+            return View();
         }
     }
 }
